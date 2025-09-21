@@ -1,0 +1,86 @@
+{{ 'section-featured-products.css' | asset_url | stylesheet_tag }}
+
+<div class='featured-products page-width'>
+  <div class='title-wrapper-with-link'>
+    <h2 class='featured-products__title'>
+      {{ section.settings.title | default: 'Featured Products' }}
+    </h2>
+  </div>
+
+  <div class='featured-products__grid'>
+    {% for product in collections.frontpage.products limit: section.settings.products_to_show %}
+      <div class='featured-product-card'>
+        <div class='featured-product-card__media'>
+          <a href='{{ product.url }}' class='featured-product-card__media-wrapper'>
+            {% if product.featured_image %}
+              <img
+                src='{{ product.featured_image | image_url: width: 200, height: 200 }}'
+                alt='{{ product.featured_image.alt | escape }}'
+                loading='lazy'
+                width='200'
+                height='200'
+              >
+            {% else %}
+              <div class='featured-product-card__placeholder'>
+                {{ 'image' | placeholder_svg_tag: 'placeholder-svg' }}
+              </div>
+            {% endif %}
+          </a>
+        </div>
+
+        <div class='featured-product-card__content'>
+          <h3 class='featured-product-card__title'>
+            <a href='{{ product.url }}'>{{ product.title }}</a>
+          </h3>
+
+          <div class='featured-product-card__price'>
+            {{ product.price | money }}
+            {% if product.compare_at_price > product.price %}
+              <s class='featured-product-card__compare-price'>{{ product.compare_at_price | money }}</s>
+            {% endif %}
+          </div>
+
+          {% unless product.available %}
+            <p class='text-gray-500'>Sold out</p>
+          {% else %}
+            <form action='/cart/add' method='post' enctype='multipart/form-data'>
+              <input type='hidden' name='id' value='{{ product.variants.first.id }}'>
+              <input type='hidden' name='quantity' value='1'>
+              <button type='submit' name='add' class='bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700'>Add to Cart</button>
+            </form>
+          {% endunless %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Featured Products",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "default": "Featured Products",
+      "label": "Heading"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 4,
+      "label": "Number of products to show"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured Products"
+    }
+  ]
+}
+{% endschema %}

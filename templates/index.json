@@ -1,0 +1,14 @@
+{
+  "sections": {
+    "featured_products": {
+      "type": "featured-products",
+      "settings": {
+        "title": "Featured Products",
+        "products_to_show": 8
+      }
+    }
+  },
+  "order": [
+    "featured_products"
+  ]
+}

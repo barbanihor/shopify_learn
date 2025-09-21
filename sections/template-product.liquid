@@ -1,0 +1,121 @@
+{% assign current_variant = product.selected_or_first_available_variant %}
+{% assign featured_image = current_variant.featured_image | default: product.featured_image %}
+
+<img
+  src='{{ featured_image | image_url }}'
+  width='200'
+  height='200'
+  alt='{{ featured_image.alt | escape }}'
+  id='ProductPhotoImg'
+>
+
+{% for image in product.images %}
+  <a href='{{ image.src | img_url: 'large' }}'>
+    <img
+      src='{{ image.src | image_url }}'
+      width='200'
+      height='200'
+      alt='{{ image.alt | escape }}'
+    >
+  </a>
+{% endfor %}
+
+<h1>{{ product.title }}</h1>
+
+<product-form>
+  <form action='/cart/add' method='post' enctype='multipart/form-data'>
+    {% if product.variants.size > 1 %}
+      <select name='id'>
+        {% for variant in product.variants %}
+          {% if variant.available %}
+            <option value='{{ variant.id }}'>{{ variant.title }} - {{ variant.price | money }}</option>
+          {% else %}
+            <option disabled='disabled'>{{ variant.title }} - sold out</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    {% else %}
+      <input type='hidden' name='id' value='{{ product.selected_or_first_available_variant.id }}'>
+      <div>{{ product.selected_or_first_available_variant.title }}</div>
+    {% endif %}
+
+    <div>{{ current_variant.price | money }}</div>
+
+    <label for='Quantity'>Quantity</label>
+    <input type='number' id='Quantity' name='quantity' value='1' min='1'>
+
+    <button type='submit' name='add'>Add to cart</button>
+  </form>
+</product-form>
+
+<script>
+class ProductForm extends HTMLElement {
+  constructor() {
+    super();
+    this.form = this.querySelector('form');
+    this.form.addEventListener('submit', this.onSubmitHandler.bind(this));
+  }
+
+  onSubmitHandler(evt) {
+    evt.preventDefault();
+
+    const formData = new FormData(this.form);
+
+    // Debug: показати що отримуємо з форми
+    const variantId = formData.get('id');
+    const quantity = formData.get('quantity') || '1';
+
+    console.log('Raw form data - id:', variantId, 'type:', typeof variantId, 'quantity:', quantity);
+
+    // Перевіряємо що id є числом
+    if (!variantId || variantId === 'null' || variantId === 'undefined') {
+      alert('Please select a variant');
+      return;
+    }
+
+    // Спробуємо простий підхід - відправка через FormData
+    const cartData = new FormData();
+    cartData.append('id', variantId);
+    cartData.append('quantity', quantity);
+
+    console.log('Sending to cart - id:', variantId, 'quantity:', quantity);
+
+    fetch('/cart/add', {
+      method: 'POST',
+      body: cartData
+    })
+    .then(response => {
+      console.log('Response status:', response.status);
+      if (response.redirected) {
+        // Якщо Shopify перенаправив нас, ідемо туди
+        window.location.href = response.url;
+        return;
+      }
+      if (!response.ok) {
+        return response.text().then(text => {
+          console.log('Error response:', text);
+          throw new Error(`Failed to add to cart: ${response.status} - ${text}`);
+        });
+      }
+      // Якщо успішно, йдемо в кошик
+      window.location.href = '/cart';
+    })
+    .catch(error => {
+      console.error('Full error:', error);
+      alert('Error adding to cart: ' + error.message);
+    });
+  }
+}
+
+customElements.define('product-form', ProductForm);
+</script>
+
+<div>{{ product.description }}</div>
+
+
+{% schema %}
+{
+  "name": "Product",
+  "tag": "section"
+}
+{% endschema %}
